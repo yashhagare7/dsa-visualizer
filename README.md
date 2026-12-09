@@ -50,4 +50,4 @@ npm run tauri build -- --bundles nsis
 ## Automated GitHub Actions `.exe` Releases
 
 - `.github/workflows/ci.yaml` compiles and verifies unit tests, TypeScript build, and the Windows `.exe` on every push to `main`.
-- `.github/workflows/release.yaml` builds both the portable `LinkStructure_DSA_Visualizer.exe` and the NSIS `.exe` installer on tag pushes (`v*`) or manual `workflow_dispatch`, and publishes them as GitHub Release assets.
+- `.github/workflows/release.yaml` builds both the portable (`LinkStructure-DSA-Visualizer_<version>_x64-portable.exe`) and NSIS installer (`LinkStructure-DSA-Visualizer_<version>_x64-setup.exe`) binaries on tag pushes (`v*`) or manual `workflow_dispatch`, and publishes them as GitHub Release assets.
