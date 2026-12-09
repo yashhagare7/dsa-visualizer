@@ -1658,7 +1658,11 @@ export const App: React.FC = () => {
       {/* Top Global Header */}
       <header className="topbar">
         <div className="topbar-brand">
-          <div className="li-badge">in</div>
+          <img
+            src="/logo.png"
+            alt="LinkStructure DSA Visualizer Logo"
+            className="app-logo"
+          />
           <div className="brand-titles">
             <h1>LinkedIn System Architecture</h1>
             <p>Interactive Data Structures &amp; Algorithms Simulator</p>
