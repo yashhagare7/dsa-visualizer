@@ -1,7 +1,7 @@
 {
   "name": "linkstructure-dsa-visualizer",
   "private": true,
-  "version": "2.0.0",
+  "version": "0.5.0",
   "description": "LinkedIn System Architecture & Data Structures Simulator — Tauri v2 + TypeScript",
   "type": "module",
   "scripts": {
