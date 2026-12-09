@@ -88,12 +88,17 @@ describe("Canvas 2D Renderers & StageTimeline", () => {
     const heap = new MaxHeapFeed();
     const res = renderHeapScene(ctx, 800, 600, DEFAULT_VT, {
       nodes: heap.treeNodes,
+      highlightIdx: 2,
+      highlightColor: "#22D3EE",
       swapPair: [0, 1],
       tAnim: 0.5,
       comparisonPair: [0, 2],
       compareProg: 0.7,
       siblingIdx: 1,
       poppedPost: heap.treeNodes[0],
+      poppedIndex: 2,
+      poppedLabel: "✕ DELETED",
+      poppedColor: "#EF4444",
       poppedAlpha: 0.6,
       poppedYOffset: 15,
       bannerText: "HEAP TEST",

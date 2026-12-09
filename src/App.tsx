@@ -42,8 +42,139 @@ import { NetworkTab } from "./components/NetworkTab";
 import { FeedTab } from "./components/FeedTab";
 import { MessagingTab } from "./components/MessagingTab";
 import { SearchTab } from "./components/SearchTab";
+import {
+  matchNodeShortcut,
+  pickNextQuickMember,
+  pickQuickPost,
+} from "./shortcuts/nodeShortcuts";
 
 type TabId = "network" | "feed" | "messaging" | "search";
+
+type TimelineStage = Parameters<StageTimeline["start"]>[0][number];
+
+function buildHeapifyStages(
+  initialNodes: FeedPost[],
+  swaps: Array<[number, number]>,
+  direction: "up" | "down",
+  settledIdx: number,
+  settleBanner: string,
+  settleStatus: string,
+  onFrame: (state: HeapRenderState) => void
+): TimelineStage[] {
+  const nodesSeq: FeedPost[][] = [initialNodes.map((p) => ({ ...p }))];
+  for (const [aIdx, bIdx] of swaps) {
+    const nxt = nodesSeq[nodesSeq.length - 1].map((p) => ({ ...p }));
+    const tmp = nxt[aIdx];
+    nxt[aIdx] = nxt[bIdx];
+    nxt[bIdx] = tmp;
+    nodesSeq.push(nxt);
+  }
+
+  const stages: TimelineStage[] = [];
+  swaps.forEach(([aIdx, bIdx], si) => {
+    const snap = nodesSeq[si];
+    const ap = snap[aIdx];
+    const bp = snap[bIdx];
+
+    if (direction === "up") {
+      stages.push({
+        durationMs: 360,
+        statusText: `Invariant Check: Child (${ap.score}) > Parent (${bp.score}) → Heapify-Up Swap!`,
+        evaluate: (t) => {
+          const pulse = 1 + 0.08 * Math.sin(t * Math.PI * 2);
+          onFrame({
+            nodes: snap,
+            comparisonPair: [aIdx, bIdx],
+            compareProg: easeOutQuart(t),
+            highlightIdx: aIdx,
+            highlightColor: ENGINE_COLORS.yellow,
+            nodeScales: { [aIdx]: pulse, [bIdx]: pulse },
+            bannerText: `COMPARE [${aIdx}] vs [${bIdx}]: ${ap.score} > ${bp.score}  ->  SWAP`,
+          });
+        },
+      });
+      stages.push({
+        durationMs: 440,
+        evaluate: (t) => {
+          onFrame({
+            nodes: snap,
+            swapPair: [aIdx, bIdx],
+            tAnim: t,
+            arcDir: 1,
+            bannerText: `SWAPPING: Sifting node up [${aIdx}] -> [${bIdx}]`,
+          });
+        },
+      });
+    } else {
+      const lChild = 2 * aIdx + 1;
+      const rChild = 2 * aIdx + 2;
+      const sib =
+        bIdx === lChild && rChild < snap.length
+          ? rChild
+          : bIdx === rChild && lChild < snap.length
+            ? lChild
+            : null;
+      stages.push({
+        durationMs: 370,
+        statusText: `Invariant Check: Parent (${ap.score}) < Child (${bp.score}) → Sifting Down!`,
+        evaluate: (t) => {
+          const pulse = 1 + 0.08 * Math.sin(t * Math.PI * 2);
+          onFrame({
+            nodes: snap,
+            comparisonPair: [aIdx, bIdx],
+            compareProg: easeOutQuart(t),
+            siblingIdx: sib,
+            highlightIdx: aIdx,
+            highlightColor: ENGINE_COLORS.yellow,
+            nodeScales: { [aIdx]: pulse, [bIdx]: pulse },
+            bannerText: `SIFT-DOWN [${aIdx}] (${ap.score}) < Larger Child [${bIdx}] (${bp.score})  ->  SWAP`,
+          });
+        },
+      });
+      stages.push({
+        durationMs: 430,
+        evaluate: (t) => {
+          onFrame({
+            nodes: snap,
+            swapPair: [aIdx, bIdx],
+            tAnim: t,
+            arcDir: -1,
+            bannerText: `SIFTING DOWN: Swapping [${aIdx}] -> [${bIdx}]`,
+          });
+        },
+      });
+    }
+  });
+
+  stages.push({
+    durationMs: 390,
+    statusText: settleStatus,
+    evaluate: (t) => {
+      const waves: NonNullable<HeapRenderState["shockwaves"]> = [
+        { target: settledIdx, t, color: ENGINE_COLORS.green },
+      ];
+      if (direction === "down" && settledIdx !== 0) {
+        waves.unshift({ target: 0, t, color: ENGINE_COLORS.green });
+      }
+      const scales: Record<number, number> = {
+        [settledIdx]: 1 + 0.24 * (1 - easeOutBounce(t)),
+      };
+      if (direction === "down" && settledIdx !== 0) {
+        scales[0] = 1 + 0.14 * Math.sin(t * Math.PI);
+      }
+      onFrame({
+        nodes: nodesSeq[nodesSeq.length - 1],
+        highlightIdx: direction === "down" && settledIdx === 0 ? 0 : settledIdx,
+        highlightColor: ENGINE_COLORS.green,
+        nodeScales: scales,
+        shockwaves: waves,
+        bannerText: settleBanner,
+      });
+    },
+  });
+
+  return stages;
+}
 
 const TABS: Array<{ id: TabId; label: string; icon: React.ReactNode; shortcut: string }> = [
   { id: "network", label: "Network", icon: <Network size={14} />, shortcut: "Alt+1" },
@@ -88,6 +219,7 @@ export const App: React.FC = () => {
     mutuals: string[];
   } | null>(null);
   const [bfsResult, setBfsResult] = useState<BfsPathResult | null>(null);
+  const [selectedNetworkNode, setSelectedNetworkNode] = useState<string | null>(null);
 
   // Feed Tab State
   const [, setHeapVersion] = useState(0);
@@ -129,20 +261,6 @@ export const App: React.FC = () => {
 
   const pulseStartRef = useRef<number>(performance.now());
   const chevronT0Ref = useRef<number>(performance.now());
-
-  // Keyboard shortcuts Alt+1..4
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.altKey) {
-        if (e.key === "1") switchTab("network");
-        else if (e.key === "2") switchTab("feed");
-        else if (e.key === "3") switchTab("messaging");
-        else if (e.key === "4") switchTab("search");
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
 
   // Resizable splitter drag listeners
   useEffect(() => {
@@ -237,12 +355,16 @@ export const App: React.FC = () => {
       bumpOps();
       setMutualResult(null);
       setBfsResult(null);
+      setSelectedNetworkNode(clean);
       syncUserSelectorsAfterChange(clean);
+      if (clean !== inspectB) {
+        setInspectA(clean);
+      }
       setStatusText(`Added member '${clean}' (${role || "LinkedIn Member"}) in O(1).`);
 
       const prevCoords = { ...prevGraphCoordsRef.current };
       const users = graphRef.current.getUsers();
-      const canvasEl = document.querySelector("canvas");
+      const canvasEl = typeof document !== "undefined" ? document.querySelector("canvas") : null;
       const w = canvasEl?.clientWidth || 720;
       const h = canvasEl?.clientHeight || 560;
       const ctx = canvasEl?.getContext("2d");
@@ -302,15 +424,70 @@ export const App: React.FC = () => {
       bumpOps();
       setMutualResult(null);
       setBfsResult(null);
+      setSelectedNetworkNode((prev) => (prev === name ? null : prev));
       syncUserSelectorsAfterChange();
       setStatusText(`Removed '${name}' and purged incident edges.`);
-      graphFrameRef.current = {
-        graph: graphRef.current,
-        selectedA: "",
-        selectedB: "",
-        mutuals: new Set(),
-        sharedEdgeProgress: 1,
-      };
+
+      const prevCoords = { ...prevGraphCoordsRef.current };
+      const removedPos = prevCoords[name];
+      const remainingUsers = graphRef.current.getUsers();
+      const canvasEl = typeof document !== "undefined" ? document.querySelector("canvas") : null;
+      const w = canvasEl?.clientWidth || 720;
+      const h = canvasEl?.clientHeight || 560;
+      const ctx = canvasEl?.getContext("2d");
+      const targetCoords = ctx
+        ? computeGraphCoords(ctx, remainingUsers, w, h).coords
+        : null;
+
+      if (removedPos && targetCoords) {
+        timelineRef.current.start(
+          [
+            {
+              durationMs: 360,
+              evaluate: (t) => {
+                const e = easeOutQuart(t);
+                const interp: Record<string, [number, number]> = {};
+                for (const u of remainingUsers) {
+                  const tc = targetCoords[u];
+                  if (!tc) continue;
+                  const oc = prevCoords[u];
+                  interp[u] = oc ? [lerp(oc[0], tc[0], e), lerp(oc[1], tc[1], e)] : tc;
+                }
+                graphFrameRef.current = {
+                  graph: graphRef.current,
+                  selectedA: "",
+                  selectedB: "",
+                  mutuals: new Set(),
+                  sharedEdgeProgress: 1,
+                  overrideCoords: interp,
+                  shockwaves: [{ target: removedPos, t, color: ENGINE_COLORS.red }],
+                  bannerText: `MEMBER REMOVED: '${name}' & incident edges purged`,
+                };
+              },
+            },
+          ],
+          performance.now(),
+          {
+            onComplete: () => {
+              graphFrameRef.current = {
+                graph: graphRef.current,
+                selectedA: "",
+                selectedB: "",
+                mutuals: new Set(),
+                sharedEdgeProgress: 1,
+              };
+            },
+          }
+        );
+      } else {
+        graphFrameRef.current = {
+          graph: graphRef.current,
+          selectedA: "",
+          selectedB: "",
+          mutuals: new Set(),
+          sharedEdgeProgress: 1,
+        };
+      }
     },
     [bumpOps, syncUserSelectorsAfterChange]
   );
@@ -695,25 +872,16 @@ export const App: React.FC = () => {
   // =========================================================================
   const playHeapifyUp = useCallback(
     (post: FeedPost, initialNodes: FeedPost[], swaps: Array<[number, number]>, verb = "NEW POST") => {
-      const nodesSeq: FeedPost[][] = [initialNodes.map((p) => ({ ...p }))];
-      for (const [ci, pi] of swaps) {
-        const nxt = nodesSeq[nodesSeq.length - 1].map((p) => ({ ...p }));
-        const tmp = nxt[ci];
-        nxt[ci] = nxt[pi];
-        nxt[pi] = tmp;
-        nodesSeq.push(nxt);
-      }
-
       const startIdx = initialNodes.findIndex((p) => p.postId === post.postId);
       const leaf = startIdx >= 0 ? startIdx : initialNodes.length - 1;
       const finalIdx = swaps.length > 0 ? swaps[swaps.length - 1][1] : leaf;
 
-      const stages: Parameters<StageTimeline["start"]>[0] = [
+      const stages: TimelineStage[] = [
         {
           durationMs: 420,
           evaluate: (t) => {
             heapFrameRef.current = {
-              nodes: nodesSeq[0],
+              nodes: initialNodes,
               highlightIdx: leaf,
               highlightColor: ENGINE_COLORS.purple,
               nodeScales: { [leaf]: Math.max(0.08, easeOutBack(t)) },
@@ -722,58 +890,18 @@ export const App: React.FC = () => {
             };
           },
         },
+        ...buildHeapifyStages(
+          initialNodes,
+          swaps,
+          "up",
+          finalIdx,
+          `✓ MAX-HEAP INVARIANT RESTORED at index [${finalIdx}]`,
+          `Heapify-Up settled at index [${finalIdx}]. Max-heap invariant restored.`,
+          (st) => {
+            heapFrameRef.current = st;
+          }
+        ),
       ];
-
-      swaps.forEach(([ci, pi], si) => {
-        const snap = nodesSeq[si];
-        const cp = snap[ci];
-        const pp = snap[pi];
-
-        stages.push({
-          durationMs: 360,
-          statusText: `Invariant Check: Child (${cp.score}) > Parent (${pp.score}) → Heapify-Up Swap!`,
-          evaluate: (t) => {
-            const pulse = 1 + 0.08 * Math.sin(t * Math.PI * 2);
-            heapFrameRef.current = {
-              nodes: snap,
-              comparisonPair: [ci, pi],
-              compareProg: easeOutQuart(t),
-              highlightIdx: ci,
-              highlightColor: ENGINE_COLORS.yellow,
-              nodeScales: { [ci]: pulse, [pi]: pulse },
-              bannerText: `COMPARE [${ci}] vs [${pi}]: ${cp.score} > ${pp.score}  ->  SWAP`,
-            };
-          },
-        });
-
-        stages.push({
-          durationMs: 440,
-          evaluate: (t) => {
-            heapFrameRef.current = {
-              nodes: snap,
-              swapPair: [ci, pi],
-              tAnim: t,
-              arcDir: 1,
-              bannerText: `SWAPPING: Sifting node up [${ci}] -> [${pi}]`,
-            };
-          },
-        });
-      });
-
-      stages.push({
-        durationMs: 400,
-        statusText: `Heapify-Up settled at index [${finalIdx}]. Max-heap invariant restored.`,
-        evaluate: (t) => {
-          heapFrameRef.current = {
-            nodes: nodesSeq[nodesSeq.length - 1],
-            highlightIdx: finalIdx,
-            highlightColor: ENGINE_COLORS.green,
-            nodeScales: { [finalIdx]: 1 + 0.24 * (1 - easeOutBounce(t)) },
-            shockwaves: [{ target: finalIdx, t, color: ENGINE_COLORS.green }],
-            bannerText: `✓ MAX-HEAP INVARIANT RESTORED at index [${finalIdx}]`,
-          };
-        },
-      });
 
       timelineRef.current.start(stages, performance.now(), {
         onStatus: setStatusText,
@@ -874,81 +1002,20 @@ export const App: React.FC = () => {
     ];
 
     if (nPre > 1) {
-      const nodesSeq: FeedPost[][] = [postFillNodes.map((p) => ({ ...p }))];
-      for (const [pi, ci] of swaps) {
-        const nxt = nodesSeq[nodesSeq.length - 1].map((p) => ({ ...p }));
-        const tmp = nxt[pi];
-        nxt[pi] = nxt[ci];
-        nxt[ci] = tmp;
-        nodesSeq.push(nxt);
-      }
-
-      swaps.forEach(([pi, ci], si) => {
-        const snap = nodesSeq[si];
-        const pp = snap[pi];
-        const cp = snap[ci];
-        const lChild = 2 * pi + 1;
-        const rChild = 2 * pi + 2;
-        const sib =
-          ci === lChild && rChild < snap.length
-            ? rChild
-            : ci === rChild && lChild < snap.length
-              ? lChild
-              : null;
-
-        stages.push({
-          durationMs: 370,
-          statusText: `Invariant Check: Parent (${pp.score}) < Child (${cp.score}) → Sifting Down!`,
-          evaluate: (t) => {
-            const pulse = 1 + 0.08 * Math.sin(t * Math.PI * 2);
-            heapFrameRef.current = {
-              nodes: snap,
-              comparisonPair: [pi, ci],
-              compareProg: easeOutQuart(t),
-              siblingIdx: sib,
-              highlightIdx: pi,
-              highlightColor: ENGINE_COLORS.yellow,
-              nodeScales: { [pi]: pulse, [ci]: pulse },
-              bannerText: `SIFT-DOWN [${pi}] (${pp.score}) < Larger Child [${ci}] (${cp.score})  ->  SWAP`,
-            };
-          },
-        });
-
-        stages.push({
-          durationMs: 430,
-          evaluate: (t) => {
-            heapFrameRef.current = {
-              nodes: snap,
-              swapPair: [pi, ci],
-              tAnim: t,
-              arcDir: -1,
-              bannerText: `SIFTING DOWN: Swapping [${pi}] -> [${ci}]`,
-            };
-          },
-        });
-      });
-
       const settledIdx = swaps.length > 0 ? swaps[swaps.length - 1][1] : 0;
-      stages.push({
-        durationMs: 390,
-        statusText: "Heapify-Down complete. New max root established.",
-        evaluate: (t) => {
-          heapFrameRef.current = {
-            nodes: nodesSeq[nodesSeq.length - 1],
-            highlightIdx: 0,
-            highlightColor: ENGINE_COLORS.green,
-            nodeScales: {
-              [settledIdx]: 1 + 0.24 * (1 - easeOutBounce(t)),
-              0: 1 + 0.14 * Math.sin(t * Math.PI),
-            },
-            shockwaves: [
-              { target: 0, t, color: ENGINE_COLORS.green },
-              { target: settledIdx, t, color: ENGINE_COLORS.green },
-            ],
-            bannerText: "✓ HEAP PROPERTY RESTORED: New Max Root Established",
-          };
-        },
-      });
+      stages.push(
+        ...buildHeapifyStages(
+          postFillNodes,
+          swaps,
+          "down",
+          settledIdx,
+          "✓ HEAP PROPERTY RESTORED: New Max Root Established",
+          "Heapify-Down complete. New max root established.",
+          (st) => {
+            heapFrameRef.current = st;
+          }
+        )
+      );
     }
 
     timelineRef.current.start(stages, performance.now(), {
@@ -959,6 +1026,102 @@ export const App: React.FC = () => {
       },
     });
   }, [bumpOps]);
+
+  const handleRemoveHeapNode = useCallback(
+    (idx: number) => {
+      timelineRef.current.cancel();
+      const trace = heapRef.current.prepareRemove(idx);
+      if (!trace) return;
+      bumpOps();
+      setSelectedHeapIdx(null);
+      setLastPopped(null);
+      setHeapVersion((v) => v + 1);
+
+      const { removed, removedIndex, preNodes, postFillNodes, direction, swaps } = trace;
+      const nPre = preNodes.length;
+      const wasLast = removedIndex === nPre - 1;
+      setStatusText(
+        `Deleted [${removedIndex}] ${removed.author} (score=${removed.score}). ${
+          swaps.length > 0
+            ? `Heapify-${direction}: ${swaps.length} swap(s)…`
+            : "Heap invariant preserved."
+        }`
+      );
+
+      const stages: TimelineStage[] = [
+        {
+          durationMs: wasLast ? 440 : 560,
+          evaluate: (t) => {
+            const lastIdx = nPre - 1;
+            const lastPost = !wasLast ? preNodes[lastIdx] : null;
+            const flyT = !wasLast ? Math.max(0, (t - 0.18) / 0.82) : 0;
+            const hidden =
+              lastPost && flyT > 0 ? new Set([removedIndex, lastIdx]) : new Set([removedIndex]);
+            heapFrameRef.current = {
+              nodes: preNodes,
+              poppedPost: removed,
+              poppedIndex: removedIndex,
+              poppedLabel: "✕ DELETED",
+              poppedColor: ENGINE_COLORS.red,
+              poppedYOffset: easeOutQuart(t) * 34,
+              poppedAlpha: Math.max(0, 1 - t),
+              hiddenIndices: hidden,
+              flyingNode:
+                lastPost && flyT > 0
+                  ? { post: lastPost, fromIdx: lastIdx, toIdx: removedIndex, t: flyT }
+                  : null,
+              bannerText: lastPost
+                ? `✕ DELETE [${removedIndex}] (${removed.score})  |  Leaf [${lastIdx}] -> [${removedIndex}]`
+                : `✕ DELETED NODE [${removedIndex}]: '${removed.author}' (Score ${removed.score})`,
+            };
+          },
+        },
+      ];
+
+      if (!wasLast && postFillNodes.length > 0) {
+        if (direction === "up" || direction === "down") {
+          const settledIdx = swaps.length > 0 ? swaps[swaps.length - 1][1] : removedIndex;
+          stages.push(
+            ...buildHeapifyStages(
+              postFillNodes,
+              swaps,
+              direction,
+              settledIdx,
+              `✓ MAX-HEAP INVARIANT RESTORED at index [${settledIdx}]`,
+              `Deleted [${removedIndex}] and restored Max-Heap in ${swaps.length} swap(s).`,
+              (st) => {
+                heapFrameRef.current = st;
+              }
+            )
+          );
+        } else {
+          stages.push({
+            durationMs: 320,
+            statusText: `Deleted [${removedIndex}]. Replacement node already satisfies Max-Heap invariant.`,
+            evaluate: (t) => {
+              heapFrameRef.current = {
+                nodes: postFillNodes,
+                highlightIdx: removedIndex,
+                highlightColor: ENGINE_COLORS.green,
+                nodeScales: { [removedIndex]: 1 + 0.18 * (1 - easeOutBounce(t)) },
+                shockwaves: [{ target: removedIndex, t, color: ENGINE_COLORS.green }],
+                bannerText: `✓ MAX-HEAP INVARIANT PRESERVED at index [${removedIndex}]`,
+              };
+            },
+          });
+        }
+      }
+
+      timelineRef.current.start(stages, performance.now(), {
+        onStatus: setStatusText,
+        onComplete: () => {
+          pulseStartRef.current = performance.now();
+          heapFrameRef.current = { nodes: heapRef.current.treeNodes };
+        },
+      });
+    },
+    [bumpOps]
+  );
 
   // =========================================================================
   // 3. MESSAGING FIFO QUEUE ACTIONS & ANIMATIONS
@@ -1256,6 +1419,7 @@ export const App: React.FC = () => {
     setMutualResult(null);
     setBfsResult(null);
     setSelectedHeapIdx(null);
+    setSelectedNetworkNode(null);
     setLastPopped(null);
     setSearchQuery("");
     setConnA("Jordan Lee");
@@ -1280,6 +1444,62 @@ export const App: React.FC = () => {
     trieFrameRef.current = { trie: trieRef.current, query: "", isValid: true };
     setStatusText("All four DSA engines reset to initial dataset.");
   }, []);
+
+  // Keyboard shortcuts: Alt+1..4 tab switch, Ctrl+N create node, Delete / Ctrl+D delete node
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey) {
+        if (e.key === "1") switchTab("network");
+        else if (e.key === "2") switchTab("feed");
+        else if (e.key === "3") switchTab("messaging");
+        else if (e.key === "4") switchTab("search");
+        return;
+      }
+
+      const action = matchNodeShortcut(e, activeTab);
+      if (!action) return;
+
+      e.preventDefault();
+      if (action === "create") {
+        if (activeTab === "network") {
+          const { name, role } = pickNextQuickMember(graphRef.current.adj.keys());
+          handleAddUser(name, role);
+        } else if (activeTab === "feed") {
+          const { author, content, score } = pickQuickPost(graphRef.current.getUsers());
+          handlePublishPost(author, content, score);
+        }
+      } else if (action === "delete") {
+        if (activeTab === "network") {
+          if (selectedNetworkNode && graphRef.current.adj.has(selectedNetworkNode)) {
+            handleRemoveUser(selectedNetworkNode);
+          } else {
+            setStatusText("Click a member node on the canvas first to select it for deletion.");
+          }
+        } else if (activeTab === "feed") {
+          if (
+            selectedHeapIdx !== null &&
+            selectedHeapIdx >= 0 &&
+            selectedHeapIdx < heapRef.current.treeNodes.length
+          ) {
+            handleRemoveHeapNode(selectedHeapIdx);
+          } else {
+            setStatusText("Click a post node on the canvas or table first to select it for deletion.");
+          }
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [
+    activeTab,
+    handleAddUser,
+    handlePublishPost,
+    handleRemoveHeapNode,
+    handleRemoveUser,
+    selectedHeapIdx,
+    selectedNetworkNode,
+    switchTab,
+  ]);
 
   // =========================================================================
   // 60FPS CANVAS FRAME RENDERER
@@ -1345,6 +1565,7 @@ export const App: React.FC = () => {
     (hb: Hitbox, e: React.MouseEvent<HTMLCanvasElement>) => {
       if (hb.kind === "graph_node" && activeTab === "network") {
         const clicked = hb.payload as string;
+        setSelectedNetworkNode(clicked);
         if (e.shiftKey) {
           if (clicked === inspectA && inspectB) {
             setInspectA(inspectB);
@@ -1615,7 +1836,11 @@ export const App: React.FC = () => {
               <span style={{ color: ENGINE_COLORS.cyan, fontWeight: 700 }}>▸</span>
               <span className="hud-footer-text">{statusText}</span>
             </div>
-            <span className="hud-footer-hint">Drag to pan · Scroll to zoom · Double-click to fit</span>
+            <span className="hud-footer-hint">
+              {activeTab === "network" || activeTab === "feed"
+                ? "Ctrl+N: New Node · Click + Del / Ctrl+D: Delete Node · Drag to pan · Scroll to zoom"
+                : "Drag to pan · Scroll to zoom · Double-click to fit"}
+            </span>
           </footer>
         </main>
       </div>

@@ -40,6 +40,9 @@ export interface HeapRenderState {
   compareProg?: number;
   siblingIdx?: number | null;
   poppedPost?: FeedPost | null;
+  poppedIndex?: number;
+  poppedLabel?: string;
+  poppedColor?: string;
   poppedYOffset?: number;
   poppedAlpha?: number;
   nodeScales?: Record<number, number>;

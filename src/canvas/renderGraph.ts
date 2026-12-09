@@ -477,7 +477,11 @@ export function renderGraphScene(
       kind: "graph_node",
       payload: user,
       title: user,
-      lines: [role, `Connections (deg): ${deg}`, "Click: Select A  |  Shift+Click: Select B"],
+      lines: [
+        role,
+        `Connections (deg): ${deg}`,
+        "Click: Select A  |  Shift+Click: Select B  |  Del / Ctrl+D: Delete",
+      ],
     });
   }
 

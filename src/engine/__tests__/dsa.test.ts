@@ -84,6 +84,46 @@ describe("MaxHeapFeed (Priority Queue)", () => {
     expect(heap.peek()?.score).toBe(820);
   });
 
+  it("removes arbitrary nodes by index and restores heap invariant via heapify-down, heapify-up, or leaf pop", () => {
+    const heap = new MaxHeapFeed(false);
+    expect(heap.prepareRemove(0)).toBeNull();
+
+    // Build heap: [1000, 800, 900, 200, 300, 850]
+    heap.prepareInsert("A", "Root", 1000);
+    heap.prepareInsert("B", "Left", 800);
+    heap.prepareInsert("C", "Right", 900);
+    heap.prepareInsert("D", "LL", 200);
+    heap.prepareInsert("E", "LR", 300);
+    heap.prepareInsert("F", "RL", 850);
+    assertHeapInvariant(heap);
+
+    expect(heap.prepareRemove(-1)).toBeNull();
+    expect(heap.prepareRemove(6)).toBeNull();
+
+    // Remove idx 3 (score 200): replaced with last leaf 850 > parent 800 -> heapify-up
+    const upTrace = heap.prepareRemove(3);
+    expect(upTrace).not.toBeNull();
+    expect(upTrace!.removed.score).toBe(200);
+    expect(upTrace!.direction).toBe("up");
+    expect(upTrace!.swaps).toEqual([[3, 1]]);
+    assertHeapInvariant(heap);
+
+    // Remove last leaf (idx 4, score 300) -> no swaps
+    const leafTrace = heap.prepareRemove(heap.treeNodes.length - 1);
+    expect(leafTrace).not.toBeNull();
+    expect(leafTrace!.direction).toBe("none");
+    expect(leafTrace!.swaps).toEqual([]);
+    assertHeapInvariant(heap);
+
+    // Remove root (idx 0, score 1000) -> heapify-down
+    const downTrace = heap.prepareRemove(0);
+    expect(downTrace).not.toBeNull();
+    expect(downTrace!.removed.score).toBe(1000);
+    expect(downTrace!.direction).toBe("down");
+    expect(downTrace!.swaps.length).toBeGreaterThan(0);
+    assertHeapInvariant(heap);
+  });
+
   it("calculates binary tree depth accurately", () => {
     const heap = new MaxHeapFeed(false);
     expect(heap.depth()).toBe(0);

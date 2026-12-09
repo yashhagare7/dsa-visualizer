@@ -57,6 +57,9 @@ export function renderHeapScene(
     compareProg = 1,
     siblingIdx = null,
     poppedPost = null,
+    poppedIndex = 0,
+    poppedLabel = "★ POPPED",
+    poppedColor = ENGINE_COLORS.yellow,
     poppedYOffset = 0,
     poppedAlpha = 1,
     nodeScales = {},
@@ -139,18 +142,20 @@ export function renderHeapScene(
 
   // Dissolving Popped Post
   if (poppedPost && pos.length > 0) {
+    const pIdx = Math.min(Math.max(0, poppedIndex), pos.length - 1);
     const driftX = Math.min(96, w * 0.16) * (1 - poppedAlpha);
-    const rx = Math.max(radius + 18, pos[0][0] - driftX);
-    const ry = Math.max(58, pos[0][1] - poppedYOffset * 0.48);
+    const rx = Math.max(radius + 18, pos[pIdx][0] - driftX);
+    const ry = Math.max(58, pos[pIdx][1] - poppedYOffset * 0.48);
+    const popFill = poppedColor === ENGINE_COLORS.red ? "#7F1D1D" : "#78350F";
 
-    drawGlowRings(ctx, rx, ry, radius, ENGINE_COLORS.yellow, 3, poppedAlpha);
+    drawGlowRings(ctx, rx, ry, radius, poppedColor, 3, poppedAlpha);
 
     ctx.save();
     ctx.beginPath();
     ctx.arc(rx, ry, radius, 0, Math.PI * 2);
-    ctx.fillStyle = rgba("#78350F", poppedAlpha);
+    ctx.fillStyle = rgba(popFill, poppedAlpha);
     ctx.fill();
-    ctx.strokeStyle = rgba(ENGINE_COLORS.yellow, poppedAlpha);
+    ctx.strokeStyle = rgba(poppedColor, poppedAlpha);
     ctx.lineWidth = 3;
     ctx.stroke();
 
@@ -161,11 +166,11 @@ export function renderHeapScene(
     ctx.fillText(String(poppedPost.score), rx, ry);
 
     ctx.font = `700 10px "JetBrains Mono", monospace`;
-    ctx.fillStyle = rgba(ENGINE_COLORS.yellow, poppedAlpha);
-    ctx.fillText("★ POPPED", rx, Math.max(42, ry - radius - 12));
+    ctx.fillStyle = rgba(poppedColor, poppedAlpha);
+    ctx.fillText(poppedLabel, rx, Math.max(42, ry - radius - 12));
     ctx.restore();
 
-    drawShockwaves(ctx, [{ pos: [rx, ry], t: 1 - poppedAlpha, color: ENGINE_COLORS.yellow }]);
+    drawShockwaves(ctx, [{ pos: [rx, ry], t: 1 - poppedAlpha, color: poppedColor }]);
   }
 
   // Comparison Comet Beams
@@ -262,7 +267,12 @@ export function renderHeapScene(
       ow = 2.4;
     } else if (i === highlightIdx) {
       drawGlowRings(ctx, x, y, r, highlightColor, 3);
-      fill = highlightColor === ENGINE_COLORS.purple ? "#3B0764" : "#14532D";
+      fill =
+        highlightColor === ENGINE_COLORS.purple
+          ? "#3B0764"
+          : highlightColor === ENGINE_COLORS.cyan
+            ? "#164E63"
+            : "#14532D";
       outline = highlightColor;
       ow = 3;
     } else if (i === 0) {
@@ -329,7 +339,11 @@ export function renderHeapScene(
       kind: "heap_node",
       payload: { idx: i, post },
       title: `[${i}] ${post.author}  ·  Score ${post.score}`,
-      lines: [`"${snippet}"`, `Parent: ${pIdx ?? "None"}  |  Left: ${lIdx ?? "None"}  |  Right: ${rIdx ?? "None"}`],
+      lines: [
+        `"${snippet}"`,
+        `Parent: ${pIdx ?? "None"}  |  Left: ${lIdx ?? "None"}  |  Right: ${rIdx ?? "None"}`,
+        "Click: Inspect  |  Del / Ctrl+D: Delete",
+      ],
     });
   }
 
@@ -413,11 +427,13 @@ export function renderHeapScene(
       const cBg =
         isHl && highlightColor === ENGINE_COLORS.purple
           ? "#3B0764"
-          : isSw || isCp
-            ? "#7C2D12"
-            : idx === 0
-              ? "#14532D"
-              : ENGINE_COLORS.card;
+          : isHl && highlightColor === ENGINE_COLORS.cyan
+            ? "#164E63"
+            : isSw || isCp
+              ? "#7C2D12"
+              : idx === 0
+                ? "#14532D"
+                : ENGINE_COLORS.card;
 
       drawRoundedRect(ctx, cx1, stripY, cellW, cellH, 6);
       ctx.fillStyle = cBg;
@@ -442,7 +458,10 @@ export function renderHeapScene(
         kind: "heap_node",
         payload: { idx, post },
         title: `Array [${idx}] ${post.author}  ·  Score ${post.score}`,
-        lines: [post.content.slice(0, 62) + (post.content.length > 62 ? "…" : "")],
+        lines: [
+          post.content.slice(0, 62) + (post.content.length > 62 ? "…" : ""),
+          "Click: Inspect  |  Del / Ctrl+D: Delete",
+        ],
       });
     }
 
