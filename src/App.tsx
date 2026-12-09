@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
@@ -8,7 +7,6 @@ import {
   Network,
   RotateCcw,
   Search,
-  Sparkles,
 } from "lucide-react";
 import {
   BfsPathResult,
@@ -47,14 +45,6 @@ import { SearchTab } from "./components/SearchTab";
 
 type TabId = "network" | "feed" | "messaging" | "search";
 
-interface RuntimeInfo {
-  app_name: string;
-  version: string;
-  engine: string;
-  os: string;
-  arch: string;
-}
-
 const TABS: Array<{ id: TabId; label: string; icon: React.ReactNode; shortcut: string }> = [
   { id: "network", label: "Network", icon: <Network size={14} />, shortcut: "Alt+1" },
   { id: "feed", label: "Feed", icon: <Flame size={14} />, shortcut: "Alt+2" },
@@ -81,7 +71,6 @@ export const App: React.FC = () => {
   const [statusText, setStatusText] = useState(
     "Engine ready. Click graph nodes or select two members to inspect mutuals."
   );
-  const [runtimeLabel, setRuntimeLabel] = useState("Tauri v2 · TypeScript");
 
   // Resizable Split Pane
   const [leftWidth, setLeftWidth] = useState(468);
@@ -140,17 +129,6 @@ export const App: React.FC = () => {
 
   const pulseStartRef = useRef<number>(performance.now());
   const chevronT0Ref = useRef<number>(performance.now());
-
-  // Query Tauri v2 runtime info when running inside native desktop shell
-  useEffect(() => {
-    invoke<RuntimeInfo>("get_runtime_info")
-      .then((info) => {
-        setRuntimeLabel(`Tauri v${info.version} · ${info.os.toUpperCase()} ${info.arch}`);
-      })
-      .catch(() => {
-        setRuntimeLabel("Tauri v2 · Web Preview");
-      });
-  }, []);
 
   // Keyboard shortcuts Alt+1..4
   useEffect(() => {
@@ -1464,10 +1442,6 @@ export const App: React.FC = () => {
             <h1>LinkedIn System Architecture</h1>
             <p>Interactive Data Structures &amp; Algorithms Simulator</p>
           </div>
-          <span className="pill-badge" style={{ marginLeft: 6 }}>
-            <Sparkles size={11} />
-            {runtimeLabel}
-          </span>
         </div>
 
         <div className="topbar-actions">
