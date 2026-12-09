@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="LinkStructure DSA Visualizer Logo" width="120" />
+</p>
+
 # LinkStructure — LinkedIn System Architecture & DSA Visualizer (Tauri v2 + TypeScript)
 
 A native desktop Data Structures & Algorithms (DSA) simulator modeling real-world LinkedIn systems, rebuilt in **TypeScript + React + High-DPI HTML5 Canvas + Tauri v2 (Rust)**.

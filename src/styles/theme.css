@@ -104,31 +104,15 @@ select {
   gap: 10px;
 }
 
-.li-badge {
+.app-logo {
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #0e76e0 0%, #004182 100%);
-  color: #ffffff;
-  font-weight: 800;
-  font-size: 17px;
-  letter-spacing: -0.04em;
-  display: grid;
-  place-items: center;
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
   box-shadow: 0 4px 12px rgba(10, 102, 194, 0.28);
-  position: relative;
-}
-
-.li-badge::after {
-  content: "";
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #38bdf8;
-  box-shadow: 0 0 6px #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.25);
 }
 
 .brand-titles h1 {
