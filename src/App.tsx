@@ -89,10 +89,10 @@ export const App: React.FC = () => {
 
   // Network Tab State
   const [, setGraphVersion] = useState(0);
-  const [connA, setConnA] = useState("Satya Nadella");
-  const [connB, setConnB] = useState("Demis Hassabis");
-  const [inspectA, setInspectA] = useState("Satya Nadella");
-  const [inspectB, setInspectB] = useState("Demis Hassabis");
+  const [connA, setConnA] = useState("Jordan Lee");
+  const [connB, setConnB] = useState("Elena Rostova");
+  const [inspectA, setInspectA] = useState("Jordan Lee");
+  const [inspectB, setInspectB] = useState("Elena Rostova");
   const [mutualResult, setMutualResult] = useState<{
     u1: string;
     u2: string;
@@ -116,8 +116,8 @@ export const App: React.FC = () => {
   // Imperative Canvas States (updated at 60fps with zero React re-renders)
   const graphFrameRef = useRef<GraphRenderState>({
     graph: graphRef.current,
-    selectedA: "Satya Nadella",
-    selectedB: "Demis Hassabis",
+    selectedA: "Jordan Lee",
+    selectedB: "Elena Rostova",
     mutuals: new Set(),
     sharedEdgeProgress: 1,
   });
@@ -824,12 +824,12 @@ export const App: React.FC = () => {
 
   const handleViralPost = useCallback(() => {
     const authors = [
-      "Satya Nadella",
-      "Sundar Pichai",
-      "Sam Altman",
-      "Yann LeCun",
-      "Demis Hassabis",
-      "Mira Murati",
+      "Jordan Lee",
+      "Priya Nair",
+      "Marcus Vance",
+      "Lucas Meyer",
+      "Elena Rostova",
+      "Chloe Bennett",
     ];
     const topics = [
       "Announcing our next-gen neural architecture for real-time reasoning!",
@@ -1125,9 +1125,9 @@ export const App: React.FC = () => {
 
   const handleBurstEnqueue = useCallback(() => {
     const samples: Array<[string, string]> = [
-      ["Demis Hassabis", "AlphaFold 3 inference pipeline queued for sync."],
-      ["Fei-Fei Li", "Spatial intelligence benchmark dataset uploaded!"],
-      ["Mira Murati", "Edge deployment telemetry looks super clean."],
+      ["Elena Rostova", "Distributed graph inference pipeline queued for sync."],
+      ["Maya Lin", "Spatial intelligence benchmark dataset uploaded!"],
+      ["Chloe Bennett", "Edge deployment telemetry looks super clean."],
     ];
     const pick = samples[Math.floor(Math.random() * samples.length)];
     handleSendMessage(pick[0], pick[1]);
@@ -1280,10 +1280,10 @@ export const App: React.FC = () => {
     setSelectedHeapIdx(null);
     setLastPopped(null);
     setSearchQuery("");
-    setConnA("Satya Nadella");
-    setConnB("Demis Hassabis");
-    setInspectA("Satya Nadella");
-    setInspectB("Demis Hassabis");
+    setConnA("Jordan Lee");
+    setConnB("Elena Rostova");
+    setInspectA("Jordan Lee");
+    setInspectB("Elena Rostova");
     setGraphVersion((v) => v + 1);
     setHeapVersion((v) => v + 1);
     setMsgVersion((v) => v + 1);
@@ -1292,8 +1292,8 @@ export const App: React.FC = () => {
 
     graphFrameRef.current = {
       graph: graphRef.current,
-      selectedA: "Satya Nadella",
-      selectedB: "Demis Hassabis",
+      selectedA: "Jordan Lee",
+      selectedB: "Elena Rostova",
       mutuals: new Set(),
       sharedEdgeProgress: 1,
     };

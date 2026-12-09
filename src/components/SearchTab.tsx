@@ -12,7 +12,7 @@ interface SearchTabProps {
   onInsertTerm: (term: string) => void;
 }
 
-const PRESETS = ["soft", "data", "prod", "py", "mach", "satya", "dev", "xyz"];
+const PRESETS = ["soft", "data", "prod", "py", "mach", "jordan", "dev", "xyz"];
 
 export const SearchTab: React.FC<SearchTabProps> = ({
   query,

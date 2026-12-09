@@ -20,7 +20,7 @@ export const MessagingTab: React.FC<MessagingTabProps> = ({
   onDequeueMessage,
   onBurstEnqueue,
 }) => {
-  const [sender, setSender] = useState(partners[0] ?? "Satya Nadella");
+  const [sender, setSender] = useState(partners[0] ?? "Jordan Lee");
   const [text, setText] = useState("Hi team, excited about the latest distributed AI integration!");
 
   const handleSend = () => {

@@ -15,37 +15,37 @@ describe("GraphNetwork (Undirected Adjacency List)", () => {
     const graph = new GraphNetwork();
     expect(graph.addUser("Ada Lovelace", "Mathematician")).toBe(true);
     expect(graph.addUser("Ada Lovelace", "Duplicate")).toBe(false);
-    expect(graph.addConnection("Ada Lovelace", "Satya Nadella")).toBe(true);
-    expect(graph.hasConnection("Satya Nadella", "Ada Lovelace")).toBe(true);
+    expect(graph.addConnection("Ada Lovelace", "Jordan Lee")).toBe(true);
+    expect(graph.hasConnection("Jordan Lee", "Ada Lovelace")).toBe(true);
 
     expect(graph.removeUser("Ada Lovelace")).toBe(true);
     expect(graph.adj.has("Ada Lovelace")).toBe(false);
-    expect(graph.hasConnection("Satya Nadella", "Ada Lovelace")).toBe(false);
+    expect(graph.hasConnection("Jordan Lee", "Ada Lovelace")).toBe(false);
   });
 
   it("adds and removes undirected connections symmetrically", () => {
     const graph = new GraphNetwork();
-    expect(graph.addConnection("Satya Nadella", "Fei-Fei Li")).toBe(true);
-    expect(graph.hasConnection("Satya Nadella", "Fei-Fei Li")).toBe(true);
-    expect(graph.hasConnection("Fei-Fei Li", "Satya Nadella")).toBe(true);
+    expect(graph.addConnection("Jordan Lee", "Maya Lin")).toBe(true);
+    expect(graph.hasConnection("Jordan Lee", "Maya Lin")).toBe(true);
+    expect(graph.hasConnection("Maya Lin", "Jordan Lee")).toBe(true);
 
-    expect(graph.removeConnection("Satya Nadella", "Fei-Fei Li")).toBe(true);
-    expect(graph.hasConnection("Satya Nadella", "Fei-Fei Li")).toBe(false);
-    expect(graph.hasConnection("Fei-Fei Li", "Satya Nadella")).toBe(false);
+    expect(graph.removeConnection("Jordan Lee", "Maya Lin")).toBe(true);
+    expect(graph.hasConnection("Jordan Lee", "Maya Lin")).toBe(false);
+    expect(graph.hasConnection("Maya Lin", "Jordan Lee")).toBe(false);
   });
 
   it("computes mutual connections via set intersection", () => {
     const graph = new GraphNetwork();
-    const mutuals = graph.getMutualConnections("Satya Nadella", "Demis Hassabis");
-    expect(Array.from(mutuals).sort()).toEqual(["Sam Altman", "Sundar Pichai"]);
+    const mutuals = graph.getMutualConnections("Jordan Lee", "Elena Rostova");
+    expect(Array.from(mutuals).sort()).toEqual(["Marcus Vance", "Priya Nair"]);
   });
 
   it("finds shortest path via BFS", () => {
     const graph = new GraphNetwork();
-    const res = graph.findShortestPathBFS("Sam Altman", "Fei-Fei Li");
+    const res = graph.findShortestPathBFS("Marcus Vance", "Maya Lin");
     expect(res).not.toBeNull();
-    expect(res!.path[0]).toBe("Sam Altman");
-    expect(res!.path[res!.path.length - 1]).toBe("Fei-Fei Li");
+    expect(res!.path[0]).toBe("Marcus Vance");
+    expect(res!.path[res!.path.length - 1]).toBe("Maya Lin");
     expect(res!.degree).toBe(res!.path.length - 1);
   });
 });
@@ -118,7 +118,7 @@ describe("MessagingQueue (FIFO Doubly-Linked Deque)", () => {
     const initialLen = q.length;
     const head = q.peek();
     expect(head).not.toBeNull();
-    expect(head?.sender).toBe("Satya Nadella");
+    expect(head?.sender).toBe("Jordan Lee");
     expect(q.length).toBe(initialLen);
   });
 });
@@ -142,8 +142,8 @@ describe("SearchTrie (Prefix Tree)", () => {
 
   it("handles case-insensitive queries", () => {
     const trie = new SearchTrie();
-    const lower = trie.searchPrefix("satya");
-    const upper = trie.searchPrefix("SATYA");
+    const lower = trie.searchPrefix("jordan");
+    const upper = trie.searchPrefix("JORDAN");
     expect(upper.isValid).toBe(true);
     expect(upper.suggestions).toEqual(lower.suggestions);
   });

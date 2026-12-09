@@ -52,16 +52,16 @@ describe("Canvas 2D Renderers & StageTimeline", () => {
   it("renders GraphNetwork scene with hitboxes and animations", () => {
     const ctx = createMockCtx();
     const graph = new GraphNetwork();
-    const mutuals = graph.getMutualConnections("Satya Nadella", "Demis Hassabis");
+    const mutuals = graph.getMutualConnections("Jordan Lee", "Elena Rostova");
     const res = renderGraphScene(ctx, 800, 600, DEFAULT_VT, {
       graph,
-      selectedA: "Satya Nadella",
-      selectedB: "Demis Hassabis",
+      selectedA: "Jordan Lee",
+      selectedB: "Elena Rostova",
       mutuals,
       sharedEdgeProgress: 0.75,
-      activePulses: [{ from: "Satya Nadella", to: "Sundar Pichai", prog: 0.5, color: "#38BDF8" }],
-      shockwaves: [{ target: "Sundar Pichai", t: 0.4, color: "#22C55E" }],
-      bfsPath: ["Sam Altman", "Demis Hassabis", "Yann LeCun"],
+      activePulses: [{ from: "Jordan Lee", to: "Priya Nair", prog: 0.5, color: "#38BDF8" }],
+      shockwaves: [{ target: "Priya Nair", t: 0.4, color: "#22C55E" }],
+      bfsPath: ["Marcus Vance", "Elena Rostova", "Lucas Meyer"],
       bfsEdgeProgress: 0.8,
       bannerText: "TEST BANNER",
     });
