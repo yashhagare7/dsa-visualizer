@@ -169,6 +169,57 @@ select {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 
+.step-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #f1f5f9;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--li-border-subtle);
+}
+
+.step-btn {
+  border: none;
+  background: transparent;
+  color: var(--li-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.step-btn:hover:not(:disabled) {
+  color: var(--li-text);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.step-btn.active {
+  background: #ffffff;
+  color: var(--li-blue);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.step-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.step-counter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--li-text);
+  padding: 0 8px 0 6px;
+  border-left: 1px solid var(--li-border-subtle);
+  margin-left: 2px;
+  white-space: nowrap;
+}
+
 /* Split Workspace */
 .split-workspace {
   flex: 1;
