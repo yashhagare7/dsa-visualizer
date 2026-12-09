@@ -39,13 +39,13 @@ export class MaxHeapFeed {
     this.treeNodes = [];
     this.counter = 0;
     const samplePosts: Array<[string, string, number]> = [
-      ["Demis Hassabis", "Excited to share our breakthrough in protein folding & AI!", 950],
-      ["Satya Nadella", "Empowering every person and organization on the planet to achieve more.", 820],
-      ["Fei-Fei Li", "Human-centered AI must remain our guiding compass.", 760],
-      ["Sam Altman", "Compute will be the fundamental currency of the future economy.", 640],
-      ["Yann LeCun", "Auto-regressive LLMs are not the complete path to genuine AGI.", 580],
-      ["Sundar Pichai", "Quantum computing reaches an exciting new milestone today.", 490],
-      ["Mira Murati", "Safety and alignment must be integrated from the foundation up.", 320],
+      ["Elena Rostova", "Excited to share our breakthrough in protein folding & AI!", 950],
+      ["Jordan Lee", "Empowering every person and organization on the planet to achieve more.", 820],
+      ["Maya Lin", "Human-centered AI must remain our guiding compass.", 760],
+      ["Marcus Vance", "Compute will be the fundamental currency of the future economy.", 640],
+      ["Lucas Meyer", "Auto-regressive LLMs are not the complete path to genuine AGI.", 580],
+      ["Priya Nair", "Quantum computing reaches an exciting new milestone today.", 490],
+      ["Chloe Bennett", "Safety and alignment must be integrated from the foundation up.", 320],
     ];
 
     for (const [author, content, score] of samplePosts) {

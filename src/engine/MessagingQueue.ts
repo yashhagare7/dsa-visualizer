@@ -51,9 +51,9 @@ export class MessagingQueue {
     this.deliveredHistory = [];
 
     const presets: Array<[string, string]> = [
-      ["Satya Nadella", "Excited to partner with your AI team on this initiative!"],
-      ["Sundar Pichai", "Let's schedule a brief sync regarding the research demo."],
-      ["Sam Altman", "Can we review the latency benchmarks for the new release?"],
+      ["Jordan Lee", "Excited to partner with your AI team on this initiative!"],
+      ["Priya Nair", "Let's schedule a brief sync regarding the research demo."],
+      ["Marcus Vance", "Can we review the latency benchmarks for the new release?"],
     ];
 
     for (const [sender, text] of presets) {

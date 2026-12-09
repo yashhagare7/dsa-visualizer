@@ -35,9 +35,9 @@ interface NetworkTabProps {
 }
 
 const QUICK_PAIRS: Array<[string, string]> = [
-  ["Satya Nadella", "Demis Hassabis"],
-  ["Sundar Pichai", "Sam Altman"],
-  ["Geoffrey Hinton", "Yann LeCun"],
+  ["Jordan Lee", "Elena Rostova"],
+  ["Priya Nair", "Marcus Vance"],
+  ["David Kim", "Lucas Meyer"],
 ];
 
 export const NetworkTab: React.FC<NetworkTabProps> = ({

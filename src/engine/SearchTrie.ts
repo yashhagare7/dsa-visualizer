@@ -53,13 +53,13 @@ export class SearchTrie {
       "ml researcher",
       "frontend developer",
       "fullstack engineer",
-      "satya nadella",
-      "sundar pichai",
-      "sam altman",
-      "demis hassabis",
-      "geoffrey hinton",
-      "yann lecun",
-      "fei-fei li",
+      "jordan lee",
+      "priya nair",
+      "marcus vance",
+      "elena rostova",
+      "david kim",
+      "lucas meyer",
+      "maya lin",
     ];
     for (const word of terms) {
       this.insert(word);

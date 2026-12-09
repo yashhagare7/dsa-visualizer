@@ -19,14 +19,14 @@ export class GraphNetwork {
     this.roles.clear();
 
     const profiles: Array<[string, string]> = [
-      ["Satya Nadella", "CEO @ Microsoft"],
-      ["Sundar Pichai", "CEO @ Alphabet"],
-      ["Sam Altman", "CEO @ OpenAI"],
-      ["Demis Hassabis", "CEO @ Google DeepMind"],
-      ["Mira Murati", "Tech Executive"],
-      ["Geoffrey Hinton", "Turing Laureate & AI Pioneer"],
-      ["Yann LeCun", "Chief AI Scientist @ Meta"],
-      ["Fei-Fei Li", "Professor @ Stanford AI Lab"],
+      ["Jordan Lee", "VP of Engineering"],
+      ["Priya Nair", "Principal Systems Architect"],
+      ["Marcus Vance", "Director of Product"],
+      ["Elena Rostova", "Staff ML Engineer"],
+      ["Chloe Bennett", "Engineering Manager"],
+      ["David Kim", "Research Scientist"],
+      ["Lucas Meyer", "Head of Infrastructure"],
+      ["Maya Lin", "Applied AI Lead"],
     ];
 
     for (const [name, role] of profiles) {
@@ -34,20 +34,20 @@ export class GraphNetwork {
     }
 
     const connections: Array<[string, string]> = [
-      ["Satya Nadella", "Sundar Pichai"],
-      ["Satya Nadella", "Sam Altman"],
-      ["Satya Nadella", "Demis Hassabis"],
-      ["Sundar Pichai", "Demis Hassabis"],
-      ["Sundar Pichai", "Geoffrey Hinton"],
-      ["Sundar Pichai", "Fei-Fei Li"],
-      ["Sam Altman", "Mira Murati"],
-      ["Sam Altman", "Demis Hassabis"],
-      ["Demis Hassabis", "Yann LeCun"],
-      ["Demis Hassabis", "Geoffrey Hinton"],
-      ["Mira Murati", "Yann LeCun"],
-      ["Geoffrey Hinton", "Yann LeCun"],
-      ["Geoffrey Hinton", "Fei-Fei Li"],
-      ["Yann LeCun", "Fei-Fei Li"],
+      ["Jordan Lee", "Priya Nair"],
+      ["Jordan Lee", "Marcus Vance"],
+      ["Jordan Lee", "Elena Rostova"],
+      ["Priya Nair", "Elena Rostova"],
+      ["Priya Nair", "David Kim"],
+      ["Priya Nair", "Maya Lin"],
+      ["Marcus Vance", "Chloe Bennett"],
+      ["Marcus Vance", "Elena Rostova"],
+      ["Elena Rostova", "Lucas Meyer"],
+      ["Elena Rostova", "David Kim"],
+      ["Chloe Bennett", "Lucas Meyer"],
+      ["David Kim", "Lucas Meyer"],
+      ["David Kim", "Maya Lin"],
+      ["Lucas Meyer", "Maya Lin"],
     ];
 
     for (const [u, v] of connections) {
