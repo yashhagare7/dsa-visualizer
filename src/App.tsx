@@ -5,8 +5,12 @@ import {
   Flame,
   MessageSquare,
   Network,
+  Pause,
+  Play,
   RotateCcw,
   Search,
+  StepBack,
+  StepForward,
 } from "lucide-react";
 import {
   BfsPathResult,
@@ -25,7 +29,7 @@ import {
   TrieNode,
 } from "./engine";
 import { EngineCanvas, EngineCanvasHandle } from "./canvas/EngineCanvas";
-import { StageTimeline } from "./canvas/animator";
+import { StageTimeline, TimelineState } from "./canvas/animator";
 import { ENGINE_COLORS, Hitbox } from "./canvas/primitives";
 import { computeGraphCoords, renderGraphScene } from "./canvas/renderGraph";
 import { renderHeapScene } from "./canvas/renderHeap";
@@ -197,6 +201,16 @@ export const App: React.FC = () => {
   const [speed, setSpeed] = useState<number>(1);
   const speedRef = useRef<number>(1);
   speedRef.current = speed;
+  const [timelineState, setTimelineState] = useState<TimelineState>(() =>
+    timelineRef.current.getState()
+  );
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    timeline.setStateListener(setTimelineState);
+    setTimelineState(timeline.getState());
+    return () => timeline.setStateListener(undefined);
+  }, []);
 
   const [opsCount, setOpsCount] = useState(0);
   const [statusText, setStatusText] = useState(
@@ -282,7 +296,7 @@ export const App: React.FC = () => {
 
   const switchTab = useCallback(
     (tab: TabId) => {
-      timelineRef.current.cancel();
+      timelineRef.current.cancel({ clearPaused: true });
       setActiveTab(tab);
       pulseStartRef.current = performance.now();
       canvasRef.current?.resetView();
@@ -420,7 +434,7 @@ export const App: React.FC = () => {
   const handleRemoveUser = useCallback(
     (name: string) => {
       if (!graphRef.current.removeUser(name)) return;
-      timelineRef.current.cancel();
+      timelineRef.current.cancel({ clearPaused: true });
       bumpOps();
       setMutualResult(null);
       setBfsResult(null);
@@ -623,7 +637,7 @@ export const App: React.FC = () => {
       if (!u1 || !u2) return;
       setBfsResult(null);
       if (u1 === u2) {
-        timelineRef.current.cancel();
+        timelineRef.current.cancel({ clearPaused: true });
         setMutualResult({ u1, u2, mutuals: [] });
         setStatusText(`Member A and B are both ${u1}. Select two distinct members.`);
         graphFrameRef.current = {
@@ -1284,7 +1298,7 @@ export const App: React.FC = () => {
       prevTraversedRef.current = [...res.traversed];
 
       if (!query.trim()) {
-        timelineRef.current.cancel();
+        timelineRef.current.cancel({ clearPaused: true });
         trieFrameRef.current = {
           trie: trieRef.current,
           query: "",
@@ -1409,7 +1423,7 @@ export const App: React.FC = () => {
   );
 
   const handleResetAll = useCallback(() => {
-    timelineRef.current.cancel();
+    timelineRef.current.cancel({ clearPaused: true });
     graphRef.current.initializeDefaultNetwork();
     heapRef.current.initializeDefaultFeed();
     msgRef.current.initializeDefaultMessages();
@@ -1513,10 +1527,11 @@ export const App: React.FC = () => {
       nowMs: number
     ): Hitbox[] => {
       const animating = timelineRef.current.step(nowMs, speedRef.current);
+      const holdingFrame = timelineRef.current.isHoldingFrame();
 
       if (activeTab === "network") {
         const st = graphFrameRef.current;
-        if (!animating && (st.mutuals.size > 0 || (st.bfsPath && st.bfsPath.length > 1))) {
+        if (!animating && !holdingFrame && (st.mutuals.size > 0 || (st.bfsPath && st.bfsPath.length > 1))) {
           const elapsed = (nowMs - pulseStartRef.current) / 1000;
           const wave = (Math.sin(elapsed * 3) + 1) / 2;
           const scales: Record<string, number> = {};
@@ -1533,7 +1548,7 @@ export const App: React.FC = () => {
 
       if (activeTab === "feed") {
         const st = heapFrameRef.current;
-        if (!animating && st.nodes.length > 0) {
+        if (!animating && !holdingFrame && st.nodes.length > 0) {
           const elapsed = (nowMs - pulseStartRef.current) / 1000;
           const wave = (Math.sin(elapsed * 3) + 1) / 2;
           st.nodeScales = { 0: 1 + 0.09 * wave };
@@ -1543,13 +1558,15 @@ export const App: React.FC = () => {
 
       if (activeTab === "messaging") {
         const st = msgFrameRef.current;
-        st.chevronPhase = ((nowMs - chevronT0Ref.current) / 1000) * 0.9 * speedRef.current;
+        if (!holdingFrame) {
+          st.chevronPhase = ((nowMs - chevronT0Ref.current) / 1000) * 0.9 * speedRef.current;
+        }
         return renderMessagingScene(ctx, width, height, vt, st).hitboxes;
       }
 
       // Search Trie
       const st = trieFrameRef.current;
-      if (!animating && st.traversedNodes && st.traversedNodes.length > 0 && st.query) {
+      if (!animating && !holdingFrame && st.traversedNodes && st.traversedNodes.length > 0 && st.query) {
         const elapsed = (nowMs - pulseStartRef.current) / 1000;
         const tip = st.traversedNodes[st.traversedNodes.length - 1];
         const wave = (Math.sin(elapsed * 3.4 + Math.PI / 2) + 1) / 2;
@@ -1653,6 +1670,20 @@ export const App: React.FC = () => {
     };
   }, [activeTab, opsCount]);
 
+  const showPlayIcon =
+    timelineState.isPaused ||
+    (!timelineState.isRunning && timelineState.totalSteps > 0 && timelineState.isCompleted);
+
+  const pauseBtnTitle = timelineState.isRunning
+    ? "Pause animation"
+    : timelineState.isPaused
+      ? timelineState.totalSteps === 0
+        ? "Step-by-step mode armed (click to resume auto-play)"
+        : "Resume animation"
+      : timelineState.totalSteps > 0 && timelineState.isCompleted
+        ? "Replay animation steps"
+        : "Pause animation (arm step-by-step mode)";
+
   return (
     <div className="app-shell">
       {/* Top Global Header */}
@@ -1677,6 +1708,44 @@ export const App: React.FC = () => {
                 {s}x
               </button>
             ))}
+          </div>
+
+          <div className="step-group" role="group" aria-label="Animation Step Controls">
+            <button
+              type="button"
+              className="step-btn"
+              title="Step Backward (-1 step)"
+              aria-label="Step Backward"
+              disabled={!timelineState.canStepBackward}
+              onClick={() => timelineRef.current.stepBackward()}
+            >
+              <StepBack size={13} />
+            </button>
+            <button
+              type="button"
+              className={`step-btn ${timelineState.isPaused ? "active" : ""}`}
+              title={pauseBtnTitle}
+              aria-label={pauseBtnTitle}
+              onClick={() => timelineRef.current.togglePause()}
+            >
+              {showPlayIcon ? <Play size={13} /> : <Pause size={13} />}
+            </button>
+            <button
+              type="button"
+              className="step-btn"
+              title="Step Forward (+1 step)"
+              aria-label="Step Forward"
+              disabled={!timelineState.canStepForward}
+              onClick={() => timelineRef.current.stepForward()}
+            >
+              <StepForward size={13} />
+            </button>
+            <span
+              className="step-counter"
+              title={`Step ${timelineState.currentStep} of ${timelineState.totalSteps} total steps`}
+            >
+              Steps {timelineState.currentStep}/{timelineState.totalSteps}
+            </span>
           </div>
 
           <button type="button" className="btn btn-ghost" onClick={handleResetAll}>
